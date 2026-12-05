@@ -801,9 +801,16 @@ function applyImport(txt){const t=(txt.match(/\{\s*(?:title|t)\s*:\s*(.*?)\s*\}/
   if(t&&!$('#fT').value)$('#fT').value=t; if(a&&!$('#fA').value)$('#fA').value=a; $('#fX').value=txt.replace(/^\{\s*(title|t|artist|subtitle|st)\s*:.*\}\s*$/gm,'').replace(/^\n+/,'');}
 async function clipImport(fromLib){
   let txt=''; try{txt=await navigator.clipboard.readText()}catch(e){}
-  if(fromLib) openForm(null);
-  if(!txt||!/\[[A-G]/.test(txt)){toast(txt?'コード譜が見つかりません。U-FRETでコピーし直してください':'読み取れませんでした。下の欄に長押しで貼り付けてください');$('#fX').focus();return}
-  applyImport(txt); toast('読み込みました。テンポとタイプを選んで保存してください'); }
+  if(txt&&/\[[A-G]/.test(txt)){ if(fromLib) openForm(null); applyImport(txt); toast('読み込みました。テンポとタイプを選んで保存してください'); return }
+  pasteSheet(txt?'コピーされている内容がコード譜ではありませんでした。U-FRETで「Gt.に取り込む」からやり直すか、下に貼り付けてください。':''); }
+function pasteSheet(msg){
+  sheet(`<h3>ここに貼り付けてください</h3>${msg?`<p style="color:var(--or);font-size:13px;margin:0 0 8px">${esc(msg)}</p>`:''}
+   <p style="color:var(--sub);font-size:14px;margin:0 0 10px">下の枠を<b>長押し</b>して「<b>ペースト</b>」を押すと、自動で読み込みます。</p>
+   <textarea id="pasteBox" style="width:100%;height:150px;background:#000;color:var(--ink);border:2px dashed var(--g);border-radius:12px;font-size:16px;padding:12px" placeholder="ここを長押し →「ペースト」"></textarea>
+   <p><button class="btn gh" data-close>閉じる</button></p>`);
+  const b=$('#pasteBox'); setTimeout(()=>b.focus(),50);
+  b.addEventListener('input',()=>{const v=b.value; if(/\[[A-G]/.test(v)){ $('#sheet').classList.remove('on'); openForm(null); applyImport(v); toast('読み込みました。テンポとタイプを選んで保存してください'); }});
+}
 $('#clipBtn').onclick=()=>clipImport(false);
 $('#fX').addEventListener('paste',()=>setTimeout(()=>{const v=$('#fX').value;if(/\{\s*title/.test(v))applyImport(v)},0));
 $('#impBtn').onclick=()=>sheet(`<h3>U-FRETから取り込む</h3>
