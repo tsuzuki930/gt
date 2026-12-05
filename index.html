@@ -122,6 +122,7 @@ nav.tabs button.on{color:var(--g)}
 .play .ic{width:24px;height:24px;stroke-width:2.2}
 .cur{flex:1;display:flex;align-items:baseline;gap:10px}
 .cur .nm{font:800 28px/1 Inter;color:var(--g);min-width:44px}
+.lvw{display:block;width:70px;height:4px;border-radius:2px;background:#333;margin-top:5px;overflow:hidden}#lvl{display:block;height:100%;width:0;background:var(--g);transition:width .08s}
 .cur .nx{font-size:12px;color:var(--dim)}.cur .nx b{font:700 17px Inter;color:var(--ink);margin-left:3px}
 .tempo{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--dim)}
 .tempo div{display:flex;align-items:center}
@@ -229,7 +230,7 @@ nav.tabs button.on{color:var(--g)}
   <div class="pbar">
     <button class="play" id="playBtn" aria-label="再生"><svg class="ic" viewBox="0 0 24 24" id="playIc"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
     <button class="ib" id="rewBtn" aria-label="最初から"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
-    <div class="cur"><div class="nm" id="curC">–</div><div class="nx">次<b id="nxtC">–</b></div></div>
+    <div class="cur"><div class="nm" id="curC">–</div><div class="nx">次<b id="nxtC">–</b><span class="lvw"><i id="lvl"></i></span></div></div>
     <div class="tempo" id="stepCtl" hidden><div><button id="sPrev" aria-label="前のコード">‹</button><button id="sNext" aria-label="次のコード">›</button></div>手動で送る</div>
     <div class="tempo" id="tempoCtl"><div><button id="tDn" aria-label="遅く">−</button><output id="bpm">0</output><button id="tUp" aria-label="速く">+</button></div>BPM</div>
   </div>
@@ -633,7 +634,7 @@ let unlockEl=null;
 function silentWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-function unlockIOS(){setSession(fol?'play-and-record':'playback'); if(!unlockEl){try{unlockEl=new Audio(silentWav());unlockEl.loop=true;unlockEl.setAttribute('playsinline','');}catch(e){}} try{unlockEl&&unlockEl.play().catch(()=>{})}catch(e){}}
+function unlockIOS(){setSession((fol||mic)?'play-and-record':'playback'); if(!unlockEl){try{unlockEl=new Audio(silentWav());unlockEl.loop=true;unlockEl.setAttribute('playsinline','');}catch(e){}} try{unlockEl&&unlockEl.play().catch(()=>{})}catch(e){}}
 function ac(){ unlockIOS();
   if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
     const comp=AC.createDynamicsCompressor(); comp.connect(AC.destination); const mg=AC.createGain(); mg.gain.value=.8; mg.connect(comp); G.master=mg;
@@ -694,6 +695,20 @@ function tick(){ if(!playing) return; const b=curBeat();
 $('#playBtn').onclick=()=>{ if(fol){stopFollow();return} if(playing){stop();return} if(ST.prefs.follow){startFollow();return} const i=tlAt(pos), li=i>=0?S.tl[i].li:0; start(pos>=S.total?0:S.lines[li].start)};
 $('#rewBtn').onclick=()=>{if(fol){fol.cur=0;folShow();$('#sc').scrollTop=0;return}const was=playing;stop(true);pos=0;hiIdx=-1;highlight(0);$('#sc').scrollTop=0;if(was)start(0)};
 
+/* ---------- microphone ---------- */
+let MAC=null;
+async function openMic(fft){
+  setSession('play-and-record');
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  try{if(MAC&&MAC.state!=='closed')MAC.close()}catch(e){}
+  MAC=new (window.AudioContext||window.webkitAudioContext)(); try{await MAC.resume()}catch(e){}
+  const src=MAC.createMediaStreamSource(st), a=MAC.createAnalyser(); a.fftSize=fft; a.smoothingTimeConstant=.4;
+  const z=MAC.createGain(); z.gain.value=0; src.connect(a); a.connect(z); z.connect(MAC.destination);
+  return {st,an:a,sr:MAC.sampleRate};
+}
+function closeMic(st){try{st&&st.getTracks().forEach(t=>t.stop())}catch(e){} try{MAC&&MAC.close()}catch(e){} MAC=null; setSession('playback')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MAC&&MAC.state!=='running')MAC.resume().catch(()=>{})});
+
 /* ---------- follow the guitar ---------- */
 let fol=null;
 function steps(){const a=[];S.tl.forEach((e,i)=>{const n=chName(e.ch);if(!a.length||a[a.length-1].n!==n)a.push({i,n,ch:e.ch})});return a}
@@ -703,11 +718,10 @@ function chroma(){const f=fol;f.an.getFloatFrequencyData(f.fbuf);const c=new Arr
   const n=Math.hypot(...c)||1;return c.map(x=>x/n)}
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 async function startFollow(){
-  ac(); setSession('play-and-record'); let st;
-  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
-  catch(e){toast('マイクが使えないため「テンポで自動」にしました');ST.prefs.follow=false;save();renderPlayer();return}
-  const an=AC.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=.5;AC.createMediaStreamSource(st).connect(an);
-  const sr=AC.sampleRate,N=an.frequencyBinCount,pcs=new Int8Array(N);for(let k=1;k<N;k++)pcs[k]=((Math.round(12*Math.log2(k*sr/an.fftSize/440))+69)%12+12)%12;
+  let M;
+  try{M=await openMic(8192)}
+  catch(e){toast('マイクが使えません。設定アプリ →「Safari」→「マイク」を「許可」にしてください');return}
+  const st=M.st,an=M.an,sr=M.sr,N=an.frequencyBinCount,pcs=new Int8Array(N);for(let k=1;k<N;k++)pcs[k]=((Math.round(12*Math.log2(k*sr/an.fftSize/440))+69)%12+12)%12;
   const A=steps(); let cur=A.findIndex(s=>S.tl[s.i].start>=pos-1e-6); if(cur<0)cur=0;
   fol={st,an,fbuf:new Float32Array(N),tbuf:new Float32Array(2048),pcs,k0:Math.floor(70*an.fftSize/sr),k1:Math.ceil(1400*an.fftSize/sr),ST:A,cur,hit:0,hit2:0,T:A.map(s=>tmpl(s.ch))};
   $('#playBtn').classList.add('listen'); $('#playIc').innerHTML='<path d="M8 5v14M16 5v14"/>';
@@ -716,14 +730,14 @@ async function startFollow(){
 }
 function folShow(){const s=fol.ST[fol.cur]; if(!s) return; pos=S.tl[s.i].start; hiIdx=-1; highlight(pos+1e-3);}
 function folTick(){const f=fol; if(!f) return; f.an.getFloatTimeDomainData(f.tbuf); let r=0; for(const v of f.tbuf) r+=v*v; r=Math.sqrt(r/f.tbuf.length);
-  $('#playBtn').style.setProperty('--lv',Math.min(14,r*300).toFixed(1)+'px');
-  if(r<.006){f.hit=f.hit2=0;return}
+  $('#playBtn').style.setProperty('--lv',Math.min(14,r*400).toFixed(1)+'px'); $('#lvl').style.width=Math.min(100,r*1500).toFixed(0)+'%';
+  if(r<.003){f.hit=f.hit2=0;return}
   const c=chroma(), sc=f.T[f.cur]?dot(c,f.T[f.cur]):0, s1=f.T[f.cur+1]?dot(c,f.T[f.cur+1]):0, s2=f.T[f.cur+2]?dot(c,f.T[f.cur+2]):0;
   if(s1>.55&&s1>sc+.05)f.hit++; else f.hit=0;
   if(s2>.62&&s2>sc+.1&&s2>s1)f.hit2++; else f.hit2=0;
   if(f.hit>=3){f.cur++;f.hit=f.hit2=0;folShow()} else if(f.hit2>=5){f.cur+=2;f.hit=f.hit2=0;folShow()}}
 function folFrame(){if(!fol) return; autoScroll(); requestAnimationFrame(folFrame)}
-function stopFollow(){if(!fol) return; clearInterval(fol.timer); fol.st.getTracks().forEach(t=>t.stop()); fol=null; setSession('playback');
+function stopFollow(){if(!fol) return; clearInterval(fol.timer); closeMic(fol.st); fol=null; $('#lvl').style.width='0';
   $('#playBtn').classList.remove('listen'); $('#playIc').innerHTML='<path d="M7 4v16l13-8z" fill="currentColor"/>'; try{wake&&wake.release()}catch(e){} wake=null;}
 function folStep(d){ if(fol){fol.cur=Math.min(fol.ST.length-1,Math.max(0,fol.cur+d));fol.hit=fol.hit2=0;folShow();userHold=0;return}
   const a=steps(); let j=a.findIndex(s=>S.tl[s.i].start>pos+1e-6); j=j<0?a.length:j; const t=Math.min(a.length-1,Math.max(0,j-1+d)); pos=S.tl[a[t].i].start; hiIdx=-1; highlight(pos+1e-3); userHold=0; autoScroll(); }
@@ -764,17 +778,16 @@ $('#tselBtn').onclick=()=>sheet(`<h3>マイギター</h3>${guitarSVG('style="wid
 function pluck(m){ac();const t=AC.currentTime+.02,d=3;const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=hz(m);f.type='lowpass';f.frequency.setValueAtTime(3500,t);f.frequency.exponentialRampToValueAtTime(400,t+d);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(f).connect(g).connect(G.master);o.start(t);o.stop(t+d+.05)}
 $('#refBtn').onclick=()=>pluck(TUNINGS[tun][2][sel]);
-let mic=null, an=null, buf=null, raf=0, sm=null;
+let mic=null, an=null, buf=null, raf=0, sm=null, micSR=48000;
 async function micStart(){
-  try{ac();const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    mic=st;const src=AC.createMediaStreamSource(st);an=AC.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);src.connect(an);
+  try{const M=await openMic(4096); mic=M.st; an=M.an; micSR=M.sr; buf=new Float32Array(an.fftSize);
     $('#v-tune').classList.add('live');$('#micBtn').textContent='最初からやり直す';done.clear();drawHead();trailReset();loopPitch();
   }catch(e){ $('#micBtn').textContent='マイクを許可する'; toast('マイクが使えません。「マイクを許可する」を押すか、「基準音」で耳で合わせてください'); }
 }
-function micStop(){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}cancelAnimationFrame(raf);$('#v-tune').classList.remove('live');meterShow(null)}
+function micStop(){if(mic){closeMic(mic);mic=null}cancelAnimationFrame(raf);$('#v-tune').classList.remove('live');meterShow(null)}
 $('#micBtn').onclick=()=>{if(mic){done.clear();setNote(0);sm=null;trailReset()}else micStart()};
-function detect(){an.getFloatTimeDomainData(buf);const n=buf.length;let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/n);if(rms<.01)return -1;
-  const sr=AC.sampleRate,minL=Math.floor(sr/1000),maxL=Math.floor(sr/65);let best=-1;const c=new Float32Array(maxL+2);
+function detect(){an.getFloatTimeDomainData(buf);const n=buf.length;let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/n);if(rms<.004)return -1;
+  const sr=micSR,minL=Math.floor(sr/1000),maxL=Math.floor(sr/65);let best=-1;const c=new Float32Array(maxL+2);
   for(let l=minL;l<=maxL+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=buf[i]*buf[i+l];c[l]=s}
   const thr=Math.max(...c.slice(minL))*.9;for(let l=minL+1;l<=maxL;l++){if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>thr){best=l;break}}
   if(best<0)return -1;const a=c[best-1],b=c[best],d=c[best+1],sh=(a-d)/(2*(a-2*b+d))||0;return sr/(best+sh)}
