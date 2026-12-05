@@ -117,6 +117,8 @@ nav.tabs button.on{color:var(--g)}
 /* player bar */
 .pbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#141315;border-top:1px solid var(--line)}
 .play{width:52px;height:52px;border-radius:50%;background:var(--g);color:#06130d;display:grid;place-items:center;flex:none}
+.play.listen{box-shadow:0 0 0 var(--lv,0px) rgba(31,204,139,.35)}
+#stepCtl button{font-size:28px;width:40px}
 .play .ic{width:24px;height:24px;stroke-width:2.2}
 .cur{flex:1;display:flex;align-items:baseline;gap:10px}
 .cur .nm{font:800 28px/1 Inter;color:var(--g);min-width:44px}
@@ -211,6 +213,8 @@ nav.tabs button.on{color:var(--g)}
       <div class="vt" id="vmode"><button data-v="lyr" class="on">歌詞</button><button data-v="score">ギタースコア</button></div>
       <button class="tog" id="smartBtn">スマートなスクロール <span class="sw on" id="smartSw"></span></button>
     </div>
+    <div class="opts" style="padding-top:10px"><span style="font-size:13px;color:var(--sub)">進み方</span><div class="vt" id="fmode"><button data-f="follow">ギターに合わせる</button><button data-f="tempo">テンポで自動</button></div></div>
+    <div class="note" id="fnote"></div>
     <div class="parts" id="parts"></div>
     <div class="links" id="links"></div>
     <div id="lyr"></div><div id="score" hidden></div>
@@ -219,7 +223,8 @@ nav.tabs button.on{color:var(--g)}
     <button class="play" id="playBtn" aria-label="再生"><svg class="ic" viewBox="0 0 24 24" id="playIc"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
     <button class="ib" id="rewBtn" aria-label="最初から"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7z"/></svg></button>
     <div class="cur"><div class="nm" id="curC">–</div><div class="nx">次<b id="nxtC">–</b></div></div>
-    <div class="tempo"><div><button id="tDn" aria-label="遅く">−</button><output id="bpm">0</output><button id="tUp" aria-label="速く">+</button></div>BPM</div>
+    <div class="tempo" id="stepCtl" hidden><div><button id="sPrev" aria-label="前のコード">‹</button><button id="sNext" aria-label="次のコード">›</button></div>手動で送る</div>
+    <div class="tempo" id="tempoCtl"><div><button id="tDn" aria-label="遅く">−</button><output id="bpm">0</output><button id="tUp" aria-label="速く">+</button></div>BPM</div>
   </div>
 </section>
 
@@ -458,7 +463,7 @@ function build(s){
 
 /* ---------- state ---------- */
 const KEY='hikigatari.v1';
-let ST={favs:[],songs:[],prefs:{parts:{vocal:true,bass:true,drums:true,keys:true},big:false,smart:true}};
+let ST={favs:[],songs:[],prefs:{parts:{vocal:true,bass:true,drums:true,keys:true},big:false,smart:true,follow:true}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null'); if(j) ST={...ST,...j,prefs:{...ST.prefs,...(j.prefs||{})}}}catch(e){}
 let dbRef=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){} clearTimeout(save.h); if(dbRef) save.h=setTimeout(()=>dbRef.set(JSON.parse(JSON.stringify(ST))).catch(()=>{}),600)}
@@ -482,7 +487,7 @@ const artBg=s=>{const h=hue(s.title);return `linear-gradient(140deg,hsl(${h} 55%
 let filt='all';
 function show(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===(v==='play'?(filt==='fav'?'fav':'lib'):v==='lib'&&filt==='fav'?'fav':v)));
-  if(v!=='play') stop(); if(v!=='tune') micStop(); if(v==='tune') drawHead();}
+  if(v!=='play'){stop();stopFollow()} if(v!=='tune') micStop(); if(v==='tune') drawHead();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;
   if(t==='add')openForm(null); else if(t==='fav'){filt='fav';renderList();show('lib')} else if(t==='lib'){if(filt==='fav')filt='all';renderList();show('lib')} else show(t)};
 
@@ -526,6 +531,9 @@ function renderPlayer(){
   const P=ST.prefs.parts;
   $('#parts').innerHTML=PARTS.map(([k,n,ic])=>{const dis=k==='vocal'&&!S.hasMel;return `<button class="part ${P[k]&&!dis?'on':''}" data-p="${k}" ${dis?'disabled':''}><svg class="ic" viewBox="0 0 24 24">${ic}</svg>${n}</button>`}).join('');
   $('#links').innerHTML=S.sample?'':`<a href="https://open.spotify.com/search/${encodeURIComponent((S.title+' '+S.artist).trim())}" target="_blank" rel="noopener">Spotifyで原曲を聴く</a><a href="https://www.ufret.jp/search.php?key=${encodeURIComponent(S.title)}" target="_blank" rel="noopener">U-FRETで見る</a>`;
+  const F=ST.prefs.follow; $$('#fmode button').forEach(b=>b.classList.toggle('on',(b.dataset.f==='follow')===F));
+  $('#fnote').textContent=F?'再生ボタンを押すとマイクでギターを聞いて、弾いたコードに合わせて歌詞が進みます。この間、伴奏は鳴りません（伴奏つきは「テンポで自動」）。':'';
+  $('#parts').style.display=F?'none':''; $('#stepCtl').hidden=!F; $('#tempoCtl').hidden=F;
   $('#bpm').textContent=Math.round(S.bpm*tempoF);
   $('#lyr').classList.toggle('big',ST.prefs.big);
   renderLyrics(); renderScore();
@@ -585,7 +593,7 @@ $('#sc').addEventListener('scroll',topBar,{passive:true});
 ['touchstart','wheel'].forEach(ev=>$('#sc').addEventListener(ev,()=>userHold=Date.now(),{passive:true}));
 $('#sc').addEventListener('click',e=>{const l=e.target.closest('.ln'),b=e.target.closest('.bx');let beat=null;
   if(l) beat=S.lines[+l.dataset.li].start; else if(b) beat=+b.dataset.bar*S.ts; if(beat==null) return;
-  pos=beat; userHold=0; if(playing){stop(true);start(pos)} else {hiIdx=-1;highlight(pos)}});
+  pos=beat; userHold=0; if(fol){const j=fol.ST.findIndex(s=>S.tl[s.i].start>=beat-1e-6);if(j>=0){fol.cur=j;folShow()}} else if(playing){stop(true);start(pos)} else {hiIdx=-1;highlight(pos)}});
 $('#mode').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;renderPlayer()}};
 $('#vmode').onclick=e=>{const b=e.target.closest('button');if(b){vmode=b.dataset.v;renderPlayer()}};
 $('#smartBtn').onclick=()=>{ST.prefs.smart=!ST.prefs.smart;save();$('#smartSw').classList.toggle('on',ST.prefs.smart)};
@@ -612,7 +620,13 @@ $('#tDn').onclick=()=>tempoBy(-.05); $('#tUp').onclick=()=>tempoBy(.05);
 
 /* ---------- audio ---------- */
 let AC=null, G={}, noise=null;
-function ac(){
+function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+let unlockEl=null;
+function silentWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockIOS(){setSession(fol?'play-and-record':'playback'); if(!unlockEl){try{unlockEl=new Audio(silentWav());unlockEl.loop=true;unlockEl.setAttribute('playsinline','');}catch(e){}} try{unlockEl&&unlockEl.play().catch(()=>{})}catch(e){}}
+function ac(){ unlockIOS();
   if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
     const comp=AC.createDynamicsCompressor(); comp.connect(AC.destination); const mg=AC.createGain(); mg.gain.value=.8; mg.connect(comp); G.master=mg;
     ['vocal','bass','drums','keys','click'].forEach(k=>{G[k]=AC.createGain();G[k].connect(mg)});
@@ -669,8 +683,44 @@ function tick(){ if(!playing) return; const b=curBeat();
   if(b<B0){$('#count').style.display='grid';$('#count').textContent=Math.ceil(B0-b)} else $('#count').style.display='none';
   if(b>=S.total+.5){stop();pos=0;return}
   highlight(Math.max(B0,b)); autoScroll(); requestAnimationFrame(tick); }
-$('#playBtn').onclick=()=>{ if(playing){stop();return} const i=tlAt(pos), li=i>=0?S.tl[i].li:0; start(pos>=S.total?0:S.lines[li].start)};
-$('#rewBtn').onclick=()=>{const was=playing;stop(true);pos=0;hiIdx=-1;highlight(0);$('#sc').scrollTop=0;if(was)start(0)};
+$('#playBtn').onclick=()=>{ if(fol){stopFollow();return} if(playing){stop();return} if(ST.prefs.follow){startFollow();return} const i=tlAt(pos), li=i>=0?S.tl[i].li:0; start(pos>=S.total?0:S.lines[li].start)};
+$('#rewBtn').onclick=()=>{if(fol){fol.cur=0;folShow();$('#sc').scrollTop=0;return}const was=playing;stop(true);pos=0;hiIdx=-1;highlight(0);$('#sc').scrollTop=0;if(was)start(0)};
+
+/* ---------- follow the guitar ---------- */
+let fol=null;
+function steps(){const a=[];S.tl.forEach((e,i)=>{const n=chName(e.ch);if(!a.length||a[a.length-1].n!==n)a.push({i,n,ch:e.ch})});return a}
+function tmpl(ch){const sd=sndOf(ch),v=new Array(12).fill(0);sd.iv.forEach((x,j)=>{v[(sd.r+x)%12]=j===0?1:.8});if(sd.b!==sd.r)v[sd.b]=Math.max(v[sd.b],.6);const n=Math.hypot(...v);return v.map(x=>x/n)}
+function chroma(){const f=fol;f.an.getFloatFrequencyData(f.fbuf);const c=new Array(12).fill(0);
+  for(let k=f.k0;k<f.k1;k++){const m=10**(f.fbuf[k]/20);c[f.pcs[k]]+=m}
+  const n=Math.hypot(...c)||1;return c.map(x=>x/n)}
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+async function startFollow(){
+  ac(); setSession('play-and-record'); let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){toast('マイクが使えないため「テンポで自動」にしました');ST.prefs.follow=false;save();renderPlayer();return}
+  const an=AC.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=.5;AC.createMediaStreamSource(st).connect(an);
+  const sr=AC.sampleRate,N=an.frequencyBinCount,pcs=new Int8Array(N);for(let k=1;k<N;k++)pcs[k]=((Math.round(12*Math.log2(k*sr/an.fftSize/440))+69)%12+12)%12;
+  const A=steps(); let cur=A.findIndex(s=>S.tl[s.i].start>=pos-1e-6); if(cur<0)cur=0;
+  fol={st,an,fbuf:new Float32Array(N),tbuf:new Float32Array(2048),pcs,k0:Math.floor(70*an.fftSize/sr),k1:Math.ceil(1400*an.fftSize/sr),ST:A,cur,hit:0,hit2:0,T:A.map(s=>tmpl(s.ch))};
+  $('#playBtn').classList.add('listen'); $('#playIc').innerHTML='<path d="M8 5v14M16 5v14"/>';
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
+  folShow(); fol.timer=setInterval(folTick,70); requestAnimationFrame(folFrame);
+}
+function folShow(){const s=fol.ST[fol.cur]; if(!s) return; pos=S.tl[s.i].start; hiIdx=-1; highlight(pos+1e-3);}
+function folTick(){const f=fol; if(!f) return; f.an.getFloatTimeDomainData(f.tbuf); let r=0; for(const v of f.tbuf) r+=v*v; r=Math.sqrt(r/f.tbuf.length);
+  $('#playBtn').style.setProperty('--lv',Math.min(14,r*300).toFixed(1)+'px');
+  if(r<.006){f.hit=f.hit2=0;return}
+  const c=chroma(), sc=f.T[f.cur]?dot(c,f.T[f.cur]):0, s1=f.T[f.cur+1]?dot(c,f.T[f.cur+1]):0, s2=f.T[f.cur+2]?dot(c,f.T[f.cur+2]):0;
+  if(s1>.55&&s1>sc+.05)f.hit++; else f.hit=0;
+  if(s2>.62&&s2>sc+.1&&s2>s1)f.hit2++; else f.hit2=0;
+  if(f.hit>=3){f.cur++;f.hit=f.hit2=0;folShow()} else if(f.hit2>=5){f.cur+=2;f.hit=f.hit2=0;folShow()}}
+function folFrame(){if(!fol) return; autoScroll(); requestAnimationFrame(folFrame)}
+function stopFollow(){if(!fol) return; clearInterval(fol.timer); fol.st.getTracks().forEach(t=>t.stop()); fol=null; setSession('playback');
+  $('#playBtn').classList.remove('listen'); $('#playIc').innerHTML='<path d="M7 4v16l13-8z" fill="currentColor"/>'; try{wake&&wake.release()}catch(e){} wake=null;}
+function folStep(d){ if(fol){fol.cur=Math.min(fol.ST.length-1,Math.max(0,fol.cur+d));fol.hit=fol.hit2=0;folShow();userHold=0;return}
+  const a=steps(); let j=a.findIndex(s=>S.tl[s.i].start>pos+1e-6); j=j<0?a.length:j; const t=Math.min(a.length-1,Math.max(0,j-1+d)); pos=S.tl[a[t].i].start; hiIdx=-1; highlight(pos+1e-3); userHold=0; autoScroll(); }
+$('#sPrev').onclick=()=>folStep(-1); $('#sNext').onclick=()=>folStep(1);
+$('#fmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stopFollow();if(playing)stop();ST.prefs.follow=b.dataset.f==='follow';save();renderPlayer()};
 
 /* ---------- tuner ---------- */
 const TUNINGS={std:['スタンダード','E A D G B E',[40,45,50,55,59,64]],half:['半音下げ','Eb Ab Db Gb Bb Eb',[39,44,49,54,58,63]],dropd:['ドロップD','D A D G B E',[38,45,50,55,59,64]],whole:['全音下げ','D G C F A D',[38,43,48,53,57,62]]};
