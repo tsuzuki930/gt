@@ -142,13 +142,13 @@ h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:.01em}
 .meter .nd.ok{background:#8fd16a}
 .mlab{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
 .head{flex:1;position:relative;display:flex;justify-content:center;overflow:hidden}
-.head svg{height:100%;max-width:100%}
+.head svg{height:100%;max-width:100%;padding:4px 0}
 .sbtn{cursor:pointer}
 .sbtn circle{fill:#1e1c1a;stroke:#5a5248;stroke-width:2}
-.sbtn text{fill:var(--ink);font:700 17px "Barlow Condensed";text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.sbtn text{fill:var(--ink);font-family:"Barlow Condensed";font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .sbtn.on circle{fill:var(--acc);stroke:var(--acc)}.sbtn.on text{fill:#1a1408}
 .sbtn.ok circle{stroke:#8fd16a;stroke-width:3}
-.str{stroke:#cfc8bd;stroke-width:1.2}.str.on{stroke:var(--acc);stroke-width:2.2}
+.str{stroke:#e6e1d8;stroke-width:1.6}.str.on{stroke:var(--acc);stroke-width:3.5}
 .trow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .trow select{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px}
 .tog{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
@@ -650,31 +650,40 @@ $('#tuning').innerHTML=Object.entries(TUNINGS).map(([k,[n]])=>`<option value="${
 $('#tuning').onchange=e=>{tun=e.target.value;drawHead();setNote(sel)};
 const nn=m=>NM[m%12];
 function drawHead(){
-  const T=TUNINGS[tun][1], ys=[92,136,180,224,268,312]; // high E at top → low E bottom
-  let s=`<svg viewBox="0 0 300 640" role="img" aria-label="バタースコッチのテレキャスター型ギターのヘッド">
-  <defs><linearGradient id="mp" x1="0" x2="1"><stop offset="0" stop-color="#d9b06c"/><stop offset=".5" stop-color="#ecd09a"/><stop offset="1" stop-color="#d3a862"/></linearGradient>
-  <linearGradient id="bs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7c955"/><stop offset=".6" stop-color="#eab237"/><stop offset="1" stop-color="#c98a1c"/></linearGradient>
-  <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#9a9a9a"/><stop offset="1" stop-color="#e0e0e0"/></linearGradient></defs>
-  <path d="M60 640 C64 590 96 572 128 566 L172 566 C204 572 236 590 240 640Z" fill="url(#bs)"/>
-  <path d="M150 640 L150 600 C170 590 196 596 214 612 L226 640Z" fill="#111"/>
-  <rect x="126" y="400" width="48" height="190" fill="url(#mp)"/>
-  ${[440,480,520,560].map(y=>`<line x1="126" x2="174" y1="${y}" y2="${y}" stroke="#a9a49b" stroke-width="2"/>`).join('')}
-  ${[460,500,540].map(y=>`<circle cx="150" cy="${y}" r="3.2" fill="#2b2622"/>`).join('')}
-  <path d="M126 400 C122 380 98 364 94 336 L90 92 C90 56 104 32 132 30 C160 28 180 46 190 70 C198 92 200 120 194 146 L184 330 C182 362 176 382 174 400Z" fill="url(#mp)" stroke="#b8904f" stroke-width="1"/>
-  <path d="M100 120 C104 200 106 280 110 370 M118 60 C122 160 124 260 128 380" stroke="#c99f5c" stroke-width=".8" fill="none" opacity=".6"/>
-  <rect x="124" y="396" width="52" height="6" fill="#f3ecdc"/>
-  <ellipse cx="160" cy="390" rx="5" ry="3" fill="#3a2a1a"/>`;
-  ys.forEach((y,i)=>{const sIdx=5-i;
-    s+=`<rect x="64" y="${y-8}" width="30" height="16" rx="3" fill="url(#cr)"/><path d="M40 ${y-11} h22 a3 3 0 0 1 3 3 v16 a3 3 0 0 1-3 3 h-22 a5 5 0 0 1-5-5 v-12 a5 5 0 0 1 5-5z" fill="url(#cr)" stroke="#777" stroke-width=".6"/>`;
-    const nx=132+(5-i)*7.2; s+=`<line class="str ${sel===sIdx?'on':''}" data-s="${sIdx}" x1="112" y1="${y}" x2="${nx}" y2="399"/>`;
-    s+=`<line class="str ${sel===sIdx?'on':''}" x1="${nx}" y1="402" x2="${nx}" y2="640"/>`;
-    s+=`<circle cx="112" cy="${y}" r="7" fill="url(#cr)" stroke="#666"/><circle cx="112" cy="${y}" r="2.4" fill="#555"/>`;
-    s+=`<g class="sbtn ${sel===sIdx?'on':''}" data-s="${sIdx}" role="button" aria-label="${6-sIdx}弦 ${nn(T[sIdx])}"><circle cx="17" cy="${y}" r="15"/><text x="17" y="${y}">${nn(T[sIdx])}</text></g>`;
-    s+=`<text x="240" y="${y+4}" fill="#8f877b" font-size="12" font-family="Zen Kaku Gothic New">${6-sIdx}弦</text>`; });
-  s+=`<path d="M146 150 h22" stroke="#cfcfcf" stroke-width="4" stroke-linecap="round"/></svg>`;
-  $('#head').innerHTML=s;
+  const T=TUNINGS[tun][1], post=[70,100,130,160,190,220]; // top=1弦(high E) … bottom=6弦(low E)
+  const L=856, NUT=262, fy=n=>NUT+L*(1-2**(-n/12));
+  const nx=k=>181+k*7.6, bx=k=>171+k*11.6; // k=0 low E … 5 high E
+  let s=`<svg viewBox="0 0 400 1200" role="img" aria-label="バタースコッチ・ブロンドのテレキャスター">
+  <defs><linearGradient id="mp" x1="0" x2="1"><stop offset="0" stop-color="#d8ad66"/><stop offset=".5" stop-color="#efd39e"/><stop offset="1" stop-color="#d2a560"/></linearGradient>
+  <radialGradient id="bs" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#ffd35c"/><stop offset=".65" stop-color="#f4b62e"/><stop offset="1" stop-color="#d48d17"/></radialGradient>
+  <linearGradient id="cr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fafafa"/><stop offset=".45" stop-color="#a9a9a9"/><stop offset=".55" stop-color="#cfcfcf"/><stop offset="1" stop-color="#8a8a8a"/></linearGradient>
+  <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#050505"/></linearGradient></defs>
+  <path d="M172 800 L118 800 C70 800 44 822 42 872 L40 1110 C40 1168 78 1190 140 1190 L260 1190 C322 1190 360 1168 360 1110 L360 822 C360 788 346 770 326 770 C304 770 292 788 286 812 C276 846 252 862 228 862 L228 800Z" fill="url(#bs)" stroke="#b97810" stroke-width="2"/>
+  <path d="M228 864 C258 864 284 850 292 826 L298 884 C298 906 288 934 262 962 L254 1030 L106 1058 C84 1060 70 1044 72 1018 L76 904 C78 876 102 860 132 858 L172 858Z" fill="url(#pg)" stroke="#000" stroke-width="1.5"/>
+  ${[[90,872],[150,862],[214,872],[282,846],[290,930],[250,1000],[90,1040],[78,960]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#bbb"/>`).join('')}
+  <rect x="176" y="878" width="48" height="40" rx="8" fill="url(#cr)" stroke="#777"/>
+  <g transform="rotate(-8 300 1080)"><rect x="286" y="1000" width="30" height="150" rx="14" fill="url(#cr)" stroke="#777"/>
+   <rect x="297" y="1012" width="8" height="18" rx="3" fill="#222"/><circle cx="301" cy="1070" r="12" fill="#ddd" stroke="#777"/><circle cx="301" cy="1118" r="12" fill="#ddd" stroke="#777"/></g>
+  <path d="M146 1036 H262 V1150 H146Z" fill="url(#cr)" stroke="#777"/>
+  <g transform="rotate(-7 204 1074)"><rect x="166" y="1060" width="78" height="28" rx="6" fill="#111"/>${[0,1,2,3,4,5].map(k=>`<circle cx="${175+k*12}" cy="1074" r="3" fill="#aaa"/>`).join('')}</g>
+  ${[0,1,2,3,4,5].map(k=>`<rect x="${bx(k)-5}" y="1112" width="10" height="16" rx="2" fill="#e9e9e9" stroke="#888"/>`).join('')}
+  <path d="M175 ${NUT} L172 862 L228 862 L225 ${NUT}Z" fill="url(#mp)"/>
+  ${Array.from({length:21},(_,i)=>{const y=fy(i+1);const w=(y-NUT)/(862-NUT);const x0=175-3*w,x1=225+3*w;return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#9c958b" stroke-width="2"/>`}).join('')}
+  ${[3,5,7,9,15,17,19,21].map(n=>`<circle cx="200" cy="${(fy(n)+fy(n-1))/2}" r="4" fill="#1d1a17"/>`).join('')}
+  ${[186,214].map(x=>`<circle cx="${x}" cy="${(fy(12)+fy(11))/2}" r="4" fill="#1d1a17"/>`).join('')}
+  <path d="M177 ${NUT} C170 250 160 244 158 228 L152 72 C151 50 162 38 182 36 L206 34 C238 32 252 50 250 82 L246 202 C244 232 230 246 223 ${NUT}Z" fill="url(#mp)" stroke="#b8904f"/>
+  <rect x="175" y="${NUT-3}" width="50" height="6" fill="#f4eedf"/>
+  <rect x="192" y="116" width="18" height="6" rx="3" fill="#ddd" stroke="#888"/>`;
+  post.forEach((y,i)=>{const k=5-i, on=sel===k;
+    s+=`<rect x="128" y="${y-7}" width="26" height="14" rx="3" fill="url(#cr)"/><path d="M106 ${y-10} h18 a4 4 0 0 1 4 4 v12 a4 4 0 0 1-4 4 h-18 a6 6 0 0 1-6-6 v-8 a6 6 0 0 1 6-6z" fill="url(#cr)" stroke="#777" stroke-width=".8"/>`;
+    s+=`<path class="str ${on?'on':''}" d="M172 ${y} L${nx(k)} ${NUT} L${bx(k)} 1120" fill="none"/>`;
+    s+=`<circle cx="172" cy="${y}" r="6" fill="url(#cr)" stroke="#666"/>`;});
+  post.forEach((y,i)=>{const k=5-i, by=70+i*92;
+    s+=`<line x1="${80}" y1="${by}" x2="100" y2="${y}" stroke="${sel===k?'#f2b43c':'#5a5248'}" stroke-width="2"/>`;
+    s+=`<g class="sbtn ${sel===k?'on':''}" data-s="${k}" role="button" aria-label="${6-k}弦 ${nn(T[k])}"><circle cx="40" cy="${by}" r="38"/><text x="40" y="${by-4}" style="font-size:36px">${nn(T[k])}</text><text x="40" y="${by+24}" style="font-size:15px;font-weight:400">${6-k}弦</text></g>`;});
+  $('#head').innerHTML=s+'</svg>';
 }
-function setNote(i){sel=i;const m=TUNINGS[tun][1][i];$('#gNote').textContent=nn(m);$('#gHz').textContent=hz(m).toFixed(1)+' Hz';drawHead()}
+function setNote(i){sel=i;const m=TUNINGS[tun][1][i];$('#gNote').textContent=nn(m);$('#gHz').textContent=(6-i)+'弦 · '+hz(m).toFixed(1)+' Hz';drawHead()}
 $('#head').onclick=e=>{const g=e.target.closest('[data-s]');if(!g)return;setNote(+g.dataset.s);if(!mic){auto=false;$('#autoSw').classList.remove('on');pluck(TUNINGS[tun][1][sel])}};
 $('#autoBtn').onclick=()=>{auto=!auto;$('#autoSw').classList.toggle('on',auto)};
 function pluck(m){ac();const t=AC.currentTime+.02,d=3;const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=hz(m);f.type='lowpass';f.frequency.setValueAtTime(3500,t);f.frequency.exponentialRampToValueAtTime(400,t+d);
