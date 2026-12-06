@@ -27,6 +27,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sa
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 :focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .app{display:flex;flex-direction:column;position:fixed;inset:0}
+html.sa .app{bottom:auto;height:var(--appH)}
+html.sa nav.tabs{padding-bottom:max(calc(4px + var(--sb)),24px)}
 .view{flex:1;display:none;flex-direction:column;overflow:hidden;position:relative}
 .view.on{display:flex}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;overscroll-behavior:contain}
@@ -143,7 +145,7 @@ nav.tabs button.on{color:var(--g)}
 .tsel b{font-size:18px;font-weight:600;display:flex;align-items:center;gap:4px}
 .tsel small{color:var(--dim);font-size:13px}
 .meter{position:relative;height:150px;margin:0 16px}
-.meter .vl{pointer-events:none;position:absolute;left:50%;top:-120px;bottom:-40px;width:1px;background:#3a393d}
+.meter .vl{pointer-events:none;position:absolute;left:50%;top:-120px;bottom:-30px;width:1px;background:#3a393d}
 .meter .vl.ok{background:var(--g);width:2px}
 .meter .fl,.meter .sh{position:absolute;top:8px;font:500 26px Inter;color:#9a99a0}.meter .fl{left:8px}.meter .sh{right:8px}
 .bub{position:absolute;top:18px;left:50%;width:54px;height:54px;margin-left:-27px;border-radius:50%;border:3px solid var(--or);background:var(--bg);display:grid;place-items:center;font:600 19px Inter;transition:left .12s}
@@ -154,13 +156,15 @@ nav.tabs button.on{color:var(--g)}
 .nb{position:absolute;left:50%;top:92px;width:54px;height:54px;margin-left:-27px;border-radius:50%;background:#232225;border:1.5px solid #3a393d;display:grid;place-items:center;font:500 22px Inter;z-index:1}
 .nb{display:flex;align-items:baseline;justify-content:center}.nb sup{font-size:12px;position:relative;top:-8px;margin-left:1px}
 .nb.ok{color:var(--g);border-color:var(--g)}
+[hidden]{display:none!important}
+.idlep{position:absolute;left:50%;top:96px;transform:translateX(-50%);background:#2e2d31;border-radius:999px;padding:10px 20px;font-size:15px;white-space:nowrap;z-index:1}
 .head{flex:1;position:relative;overflow:hidden}
-.head svg{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%)}
-.sb circle{fill:#232225;stroke:var(--g);stroke-width:3}
-.sb text{fill:#fff;font:500 25px Inter;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.head{margin-top:6px}.head svg{position:absolute;inset:0;width:100%;height:100%}
+.sb circle{fill:#2a292d;stroke:none}
+.sb text{fill:#fff;font:500 15px Inter;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .sb text.s{font-size:11px;fill:var(--dim)}
 .sb{cursor:pointer}.sb.on circle{fill:var(--g)}.sb.on text{fill:#06130d}
-.sb.done circle{fill:#0f3a2a}
+.sb.done circle{fill:#0f3a2a;stroke:var(--g);stroke-width:1.5}
 .str{stroke:#e9e4dc;stroke-width:1.1;fill:none}.str.on{stroke:var(--g);stroke-width:2}
 .tact{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:10px;z-index:3}
 .pill{background:var(--g);color:#06130d;font-weight:600;border-radius:999px;padding:12px 26px;min-height:46px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
@@ -243,10 +247,10 @@ nav.tabs button.on{color:var(--g)}
   <div class="meter">
     <div class="vl" id="vl"></div><span class="fl">♭</span><span class="sh">♯</span>
     <div class="bub idle" id="bub">–</div><div class="hint" id="hint" hidden></div>
-    <div class="nb" id="nb">E<sup>2</sup></div>
+    <div class="nb" id="nb" hidden>E<sup>2</sup></div><div class="idlep" id="idlep">弦を弾いてチューニングを開始</div>
   </div>
   <div class="head" id="head"></div>
-  <div class="tact"><button class="pill" id="micBtn">最初からやり直す</button><button class="pill gh" id="refBtn">基準音</button></div>
+  <div class="tact"><button class="pill" id="micBtn" hidden>マイクを許可する</button></div>
 </section>
 
 <section class="view" id="v-add">
@@ -282,72 +286,7 @@ nav.tabs button.on{color:var(--g)}
 <div class="sheet" id="sheet"><div class="box" id="sheetBox"></div></div>
 <div class="toast" id="toast"></div>
 
-<script id="samples" type="text/plain">
-===
-{title: 夜明けのバスストップ}
-{artist: サンプル曲}
-{tempo: 132}
-{time: 4/4}
-{type: up}
-{c: Aメロ}
-[Bbmaj7]まだ眠そうな [Gm7]街の角で
-{m: r:.5 F4:.5 F4:.5 G4:.5 Bb4:.5 Bb4:.5 C5:.5 D5:.5 D5:.5 C5:.5 Bb4:.5 C5:.5 D5:1.5 r:.5}
-[Ebmaj7]きみを待つ [F]五時四十分
-{m: r:.5 Eb5:.5 D5:.5 C5:.5 Bb4:1 G4:1 A4:.5 Bb4:.5 C5:.5 A4:.5 F4:1.5 r:.5}
-[Bbmaj7]ポケットの中 [Gm7]冷えた指先
-{m: r:.5 F4:.5 F4:.5 G4:.5 Bb4:.5 Bb4:.5 C5:.5 D5:.5 F5:.5 Eb5:.5 D5:.5 C5:.5 D5:1.5 r:.5}
-[Cm7]あたためる [Fsus4:2]歌を[F:2]探してた
-{m: r:.5 Eb5:.5 D5:.5 C5:.5 Bb4:1 C5:1 D5:.5 C5:.5 Bb4:.5 A4:.5 Bb4:.5 C5:1.5}
-{c: サビ}
-[Eb]走り出せ [F]夜明けのバス
-{m: Bb4:.5 C5:.5 D5:.5 Eb5:1 D5:.5 C5:1 C5:.5 D5:.5 Eb5:.5 F5:1 D5:1.5}
-[Dm7]窓に映る [Gm7]ふたりの影
-{m: F5:.5 F5:.5 F5:.5 G5:1 F5:.5 D5:1 D5:.5 C5:.5 Bb4:.5 C5:1 D5:1.5}
-[Cm7]どこまでも [F]行ける気がした
-{m: Eb5:.5 Eb5:.5 D5:.5 C5:1 Bb4:.5 C5:1 C5:.5 D5:.5 Eb5:.5 D5:.5 C5:.5 A4:.5 F4:1}
-[Eb:2]朝が[F:2]来る [Bb]その前に
-{m: G4:.5 A4:.5 Bb4:.5 C5:.5 D5:.5 C5:.5 Bb4:1 Bb4:4}
-===
-{title: ポケットの灯り}
-{artist: サンプル曲}
-{tempo: 72}
-{time: 4/4}
-{type: ballad}
-{c: Aメロ}
-[Ab]帰り道 [Fm7]ひとつ灯る
-{m: r:1 Eb4:.5 F4:.5 Ab4:1.5 Bb4:.5 C5:1 Bb4:.5 Ab4:.5 Bb4:2}
-[Dbmaj7]窓の明かりを [Eb]数えてた
-{m: r:.5 Db5:.5 C5:.5 Bb4:.5 Ab4:1 F4:1 G4:.5 Ab4:.5 Bb4:1 Eb4:2}
-[Ab]言えなかった [Fm7]ありがとうを
-{m: r:.5 Eb4:.5 F4:.5 Ab4:.5 Bb4:1 C5:1 Db5:.5 C5:.5 Bb4:1 Ab4:2}
-[Bbm7]胸の奥に [Eb7sus4:2]しまった[Eb7:2]まま
-{m: r:.5 Db5:.5 C5:.5 Bb4:.5 Ab4:1 Bb4:1 C5:1 Bb4:1 Bb4:2}
-{c: サビ}
-[Db]小さな灯りを [Eb]ポケットに
-{m: Ab4:.5 Bb4:.5 C5:.5 Db5:1 C5:.5 Db5:1 Eb5:1.5 Db5:.5 C5:1 Bb4:1}
-[Cm7]きみがくれた [Fm7]あの日の声
-{m: C5:.5 C5:.5 C5:.5 Eb5:1 Db5:.5 C5:1 C5:.5 Bb4:.5 Ab4:.5 Bb4:.5 C5:2}
-[Bbm7]消えないように [Eb]歩いてく
-{m: Db5:.5 Db5:.5 Db5:.5 F5:1 Eb5:.5 Db5:1 C5:.5 Bb4:.5 Ab4:.5 Bb4:1 Eb4:1.5}
-[Db:2]明日[Eb:2]まで [Ab]ずっと
-{m: Ab4:.5 Bb4:.5 C5:1 Db5:1 C5:.5 Bb4:.5 Ab4:4}
-===
-{title: 風の通り道}
-{artist: サンプル曲}
-{tempo: 100}
-{time: 3/4}
-{type: ballad}
-{c: Aメロ}
-[D]麦わら帽子 [A/C#]追いかけて [Bm]夏の[G]坂道
-{m: A4:1 F#4:1 A4:1 D5:2 C#5:1 B4:1 A4:1 F#4:1 G4:3}
-[Em7]振り向けば [A7]きみが笑う [D:6]青い空
-{m: E4:1 F#4:1 G4:1 B4:2 A4:1 F#4:3 D4:3 r:3}
-{c: サビ}
-[G]風の通り道 [A]手をのばせば [F#m]届きそうな [Bm]雲
-{m: B4:1 C#5:1 D5:1 E5:2 D5:1 C#5:1 B4:1 A4:1 F#4:2 A4:1 B4:3}
-[Em7]忘れないよ [A7]この景色を [D:6]いつまでも
-{m: G4:1 A4:1 B4:1 C#5:2 B4:1 A4:1 G4:1 E4:1 D4:3 r:3}
-</script>
+
 
 <script>
 {
@@ -484,7 +423,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){} clea
     ST.favs=[...new Set([...ST.favs,...(d.favs||[])])]; save(); renderList();} else save();
 }catch(e){}})();
 
-const SAMPLES=$('#samples').textContent.split('===').map(t=>t.trim()).filter(Boolean).map((t,i)=>{const s=parseSong(t);s.id='sample'+i;s.sample=true;return build(s)});
+const SAMPLES=[];
 const userSong=u=>{const s=parseSong(u.src,{title:u.title,artist:u.artist,bpm:u.bpm,ts:u.ts,type:u.type});Object.assign(s,{title:u.title,artist:u.artist,bpm:u.bpm,ts:u.ts,type:u.type,id:u.id,user:true});return build(s)};
 const allSongs=()=>[...ST.songs.map(userSong),...SAMPLES];
 const isFav=id=>ST.favs.includes(id);
@@ -696,46 +635,72 @@ $('#playBtn').onclick=()=>{ if(fol){stopFollow();return} if(playing){stop();retu
 $('#rewBtn').onclick=()=>{if(fol){fol.cur=0;folShow();$('#sc').scrollTop=0;return}const was=playing;stop(true);pos=0;hiIdx=-1;highlight(0);$('#sc').scrollTop=0;if(was)start(0)};
 
 /* ---------- microphone ---------- */
-let MAC=null;
+let MAC=null, MIC=null, micDead=false;
+// iPhone: an AudioContext made after an await is often left "suspended" and the analyser only sees zeros.
+// So the context is (re)made synchronously inside a tap, and a watchdog asks for one tap if no sound data arrives.
+function wireMic(){ const M=MIC; if(!M) return;
+  try{if(MAC&&MAC.state!=='closed')MAC.close()}catch(e){}
+  MAC=new (window.AudioContext||window.webkitAudioContext)(); try{MAC.resume()}catch(e){}
+  const src=MAC.createMediaStreamSource(M.st), a=MAC.createAnalyser(); a.fftSize=M.fft; a.smoothingTimeConstant=.4;
+  const z=MAC.createGain(); z.gain.value=0; src.connect(a); a.connect(z); z.connect(MAC.destination);
+  M.an=a; M.sr=MAC.sampleRate; M.zero=0;
+  if(fol) fol.an=a; if(mic){an=a; micSR=M.sr}
+  return M; }
 async function openMic(fft){
   setSession('play-and-record');
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  try{if(MAC&&MAC.state!=='closed')MAC.close()}catch(e){}
-  MAC=new (window.AudioContext||window.webkitAudioContext)(); try{await MAC.resume()}catch(e){}
-  const src=MAC.createMediaStreamSource(st), a=MAC.createAnalyser(); a.fftSize=fft; a.smoothingTimeConstant=.4;
-  const z=MAC.createGain(); z.gain.value=0; src.connect(a); a.connect(z); z.connect(MAC.destination);
-  return {st,an:a,sr:MAC.sampleRate};
+  MIC={st,fft}; wireMic(); micDead=false; micWatch();
+  return MIC;
 }
-function closeMic(st){try{st&&st.getTracks().forEach(t=>t.stop())}catch(e){} try{MAC&&MAC.close()}catch(e){} MAC=null; setSession('playback')}
+function micWatch(){clearInterval(micWatch.t); const tb=new Float32Array(1024);
+  micWatch.t=setInterval(()=>{const M=MIC; if(!M||!M.an){clearInterval(micWatch.t);return}
+    M.an.getFloatTimeDomainData(tb); let mx=0; for(const v of tb){const x=Math.abs(v); if(x>mx)mx=x}
+    const live=MAC&&MAC.state==='running'&&mx>0; M.zero=live?0:M.zero+1;
+    const dead=M.zero>=2; if(dead!==micDead){micDead=dead; micDeadShow()} },700)}
+function micDeadShow(){ const t=micDead?'画面をタップするとマイクがオンになります':'弦を弾いてチューニングを開始';
+  const ip=$('#idlep'); if(ip) ip.textContent=t; if(micDead&&fol) toast('画面をタップするとマイクがオンになります'); }
+document.addEventListener('touchend',()=>{ if(MIC&&(micDead||(MAC&&MAC.state!=='running'))){ wireMic(); } },true);
+document.addEventListener('click',()=>{ if(MIC&&(micDead||(MAC&&MAC.state!=='running'))){ wireMic(); } },true);
+function closeMic(st){try{st&&st.getTracks().forEach(t=>t.stop())}catch(e){} try{MAC&&MAC.close()}catch(e){} MAC=null; MIC=null; micDead=false; clearInterval(micWatch.t); setSession('playback')}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MAC&&MAC.state!=='running')MAC.resume().catch(()=>{})});
 
 /* ---------- follow the guitar ---------- */
 let fol=null;
 function steps(){const a=[];S.tl.forEach((e,i)=>{const n=chName(e.ch);if(!a.length||a[a.length-1].n!==n)a.push({i,n,ch:e.ch})});return a}
-function tmpl(ch){const sd=sndOf(ch),v=new Array(12).fill(0);sd.iv.forEach((x,j)=>{v[(sd.r+x)%12]=j===0?1:.8});if(sd.b!==sd.r)v[sd.b]=Math.max(v[sd.b],.6);const n=Math.hypot(...v);return v.map(x=>x/n)}
-function chroma(){const f=fol;f.an.getFloatFrequencyData(f.fbuf);const c=new Array(12).fill(0);
-  for(let k=f.k0;k<f.k1;k++){const m=10**(f.fbuf[k]/20);c[f.pcs[k]]+=m}
+function tmpl(ch){const sd=sndOf(ch),v=new Array(12).fill(0);
+  const add=(pc,w)=>{for(const [h,hw] of [[0,1],[7,.45],[0,.3],[4,.18]])v[(pc+h)%12]+=w*hw};
+  sd.iv.forEach((x,j)=>add(sd.r+x,j===0?1:.85)); if(sd.b!==sd.r)add(sd.b,.6);
+  const n=Math.hypot(...v);return v.map(x=>x/n)}
+function chroma(){const f=fol,F=f.fbuf;f.an.getFloatFrequencyData(F);const c=new Array(12).fill(0);
+  let mx=-200;for(let k=f.k0;k<f.k1;k++)if(F[k]>mx)mx=F[k];
+  const fl=mx-45; // ignore everything 45dB under the loudest peak
+  for(let k=f.k0+1;k<f.k1-1;k++){const d=F[k];if(d<fl||d<F[k-1]||d<F[k+1])continue;c[f.pcs[k]]+=(d-fl)*f.wt[k]}
   const n=Math.hypot(...c)||1;return c.map(x=>x/n)}
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 async function startFollow(){
   let M;
   try{M=await openMic(8192)}
   catch(e){toast('マイクが使えません。設定アプリ →「Safari」→「マイク」を「許可」にしてください');return}
-  const st=M.st,an=M.an,sr=M.sr,N=an.frequencyBinCount,pcs=new Int8Array(N);for(let k=1;k<N;k++)pcs[k]=((Math.round(12*Math.log2(k*sr/an.fftSize/440))+69)%12+12)%12;
+  const st=M.st,an=M.an,sr=M.sr,N=an.frequencyBinCount,pcs=new Int8Array(N),wt=new Float32Array(N);
+  an.smoothingTimeConstant=0;
+  for(let k=1;k<N;k++){const hz=k*sr/an.fftSize;pcs[k]=((Math.round(12*Math.log2(hz/440))+69)%12+12)%12;wt[k]=hz<500?1:500/hz}
   const A=steps(); let cur=A.findIndex(s=>S.tl[s.i].start>=pos-1e-6); if(cur<0)cur=0;
-  fol={st,an,fbuf:new Float32Array(N),tbuf:new Float32Array(2048),pcs,k0:Math.floor(70*an.fftSize/sr),k1:Math.ceil(1400*an.fftSize/sr),ST:A,cur,hit:0,hit2:0,T:A.map(s=>tmpl(s.ch))};
+  fol={st,an,fbuf:new Float32Array(N),tbuf:new Float32Array(2048),pcs,wt,k0:Math.floor(75*an.fftSize/sr),k1:Math.ceil(1100*an.fftSize/sr),ST:A,cur,T:A.map(s=>tmpl(s.ch)),C:null,hit:0,hit2:0,slow:0,since:0};
   $('#playBtn').classList.add('listen'); $('#playIc').innerHTML='<path d="M8 5v14M16 5v14"/>';
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
-  folShow(); fol.timer=setInterval(folTick,70); requestAnimationFrame(folFrame);
+  folShow(); fol.timer=setInterval(folTick,50); requestAnimationFrame(folFrame);
 }
 function folShow(){const s=fol.ST[fol.cur]; if(!s) return; pos=S.tl[s.i].start; hiIdx=-1; highlight(pos+1e-3);}
 function folTick(){const f=fol; if(!f) return; f.an.getFloatTimeDomainData(f.tbuf); let r=0; for(const v of f.tbuf) r+=v*v; r=Math.sqrt(r/f.tbuf.length);
   $('#playBtn').style.setProperty('--lv',Math.min(14,r*400).toFixed(1)+'px'); $('#lvl').style.width=Math.min(100,r*1500).toFixed(0)+'%';
-  if(r<.003){f.hit=f.hit2=0;return}
-  const c=chroma(), sc=f.T[f.cur]?dot(c,f.T[f.cur]):0, s1=f.T[f.cur+1]?dot(c,f.T[f.cur+1]):0, s2=f.T[f.cur+2]?dot(c,f.T[f.cur+2]):0;
-  if(s1>.55&&s1>sc+.05)f.hit++; else f.hit=0;
-  if(s2>.62&&s2>sc+.1&&s2>s1)f.hit2++; else f.hit2=0;
-  if(f.hit>=3){f.cur++;f.hit=f.hit2=0;folShow()} else if(f.hit2>=5){f.cur+=2;f.hit=f.hit2=0;folShow()}}
+  const onset=r>.004&&r>f.slow*1.8; f.slow=f.slow*.9+r*.1; f.since++;
+  if(r<.0015){f.hit=f.hit2=0;return}
+  const c=chroma(); f.C=f.C&&!onset?f.C.map((x,i)=>x*.5+c[i]*.5):c;
+  const C=f.C, sc=f.T[f.cur]?dot(C,f.T[f.cur]):0, s1=f.T[f.cur+1]?dot(C,f.T[f.cur+1]):0, s2=f.T[f.cur+2]?dot(C,f.T[f.cur+2]):0;
+  const same=f.T[f.cur+1]&&dot(f.T[f.cur],f.T[f.cur+1])>.97;
+  if(s1>sc+.03&&s1>.45&&!same)f.hit+=onset?2:1; else f.hit=Math.max(0,f.hit-1);
+  if(s2>sc+.08&&s2>s1+.05&&s2>.55)f.hit2++; else f.hit2=0;
+  if(f.hit>=2&&f.since>3){f.cur++;f.hit=f.hit2=0;f.since=0;folShow()} else if(f.hit2>=6){f.cur+=2;f.hit=f.hit2=0;f.since=0;folShow()}}
 function folFrame(){if(!fol) return; autoScroll(); requestAnimationFrame(folFrame)}
 function stopFollow(){if(!fol) return; clearInterval(fol.timer); closeMic(fol.st); fol=null; $('#lvl').style.width='0';
   $('#playBtn').classList.remove('listen'); $('#playIc').innerHTML='<path d="M7 4v16l13-8z" fill="currentColor"/>'; try{wake&&wake.release()}catch(e){} wake=null;}
@@ -744,53 +709,60 @@ function folStep(d){ if(fol){fol.cur=Math.min(fol.ST.length-1,Math.max(0,fol.cur
 $('#sPrev').onclick=()=>folStep(-1); $('#sNext').onclick=()=>folStep(1);
 $('#fmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stopFollow();if(playing)stop();ST.prefs.follow=b.dataset.f==='follow';save();renderPlayer()};
 
+(function fitIOS(){const sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches; if(!sa) return;
+  const f=()=>{const portrait=innerHeight>innerWidth, h=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+    if(h>innerHeight+8){document.documentElement.classList.add('sa');document.documentElement.style.setProperty('--appH',h+'px')}else document.documentElement.classList.remove('sa')};
+  f(); addEventListener('resize',f); addEventListener('orientationchange',()=>setTimeout(f,300));})();
 /* ---------- tuner ---------- */
 const TUNINGS={std:['スタンダード','E A D G B E',[40,45,50,55,59,64]],half:['半音下げ','Eb Ab Db Gb Bb Eb',[39,44,49,54,58,63]],dropd:['ドロップD','D A D G B E',[38,45,50,55,59,64]],whole:['全音下げ','D G C F A D',[38,43,48,53,57,62]]};
 let tun='std', sel=0, auto=true, done=new Set();
 const nn=m=>NM[m%12], oc=m=>Math.floor(m/12)-1;
 function drawHead(){
-  // guitar drawn horizontally (1100x440), rotated so the headstock points up: X'=y, Y'=1100-x
-  const T=TUNINGS[tun][2], VX=26, VY=0, VW=276, VH=440;
-  const by=k=>32+(5-k)*60; // button rows: 1弦 top … 6弦 bottom
-  let s=`<svg viewBox="${VX} ${VY} ${VW} ${VH}" role="img" aria-label="Squier Sonic テレキャスター（バタースコッチ・ブロンド）のヘッド">${gtDefs('_h')}
+  // guitar drawn horizontally, rotated so the headstock points up: X'=y, Y'=1100-x. Show only the headstock down to just under the nut.
+  const T=TUNINGS[tun][2], VX=80, VY=10, VW=212, VH=232;
+  const by=k=>187-k*34; // 6弦 bottom … 1弦 top
+  let s=`<svg viewBox="${VX} ${VY} ${VW} ${VH}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Squier Sonic テレキャスター（バタースコッチ・ブロンド）のヘッド">${gtDefs('_h')}
    <g transform="matrix(0,-1,1,0,0,1100)">${gtArt('_h')}`;
   GT_STR.forEach((t,k)=>{s+=`<path class="str ${sel===k?'on':''}" d="M${t[0]} ${t[1]}L${t[2]} ${t[3]}L${t[4]} ${t[5]}"/>`});
   GT_POSTS.forEach(([x,y])=>{s+=`<circle cx="${x}" cy="${y}" r="5.2" fill="url(#gCr_h)" stroke="#7a7a7a" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="1.8" fill="#555"/>`});
   s+='</g>';
   GT_BTNS.forEach(([x,y],k)=>{const px=y, py=1100-x, b=by(k), c=sel===k;
-    s+=`<path d="M${px-9} ${py} C ${px-30} ${py} ${110} ${b} ${86} ${b}" stroke="${c?'#1fcc8b':'#4a494e'}" stroke-width="${c?2.4:1.4}" fill="none"/>`;
-    s+=`<g class="sb ${c?'on':''} ${done.has(k)&&!c?'done':''}" data-s="${k}" role="button" aria-label="${6-k}弦 ${nn(T[k])}"><circle cx="62" cy="${b}" r="24"/><text x="62" y="${b-3}">${nn(T[k])}</text><text class="s" x="62" y="${b+15}">${6-k}弦</text></g>`;});
+    s+=`<path d="M${px-7} ${py} C ${px-26} ${py} 136 ${b} 120 ${b}" stroke="${c?'#1fcc8b':'#4a494e'}" stroke-width="${c?1.8:1}" fill="none"/>`;
+    s+=`<g class="sb ${c?'on':''} ${done.has(k)&&!c?'done':''}" data-s="${k}" role="button" aria-label="${6-k}弦 ${nn(T[k])}"><circle cx="102" cy="${b}" r="15.5"/><text x="102" y="${b}">${nn(T[k])}</text></g>`;});
   $('#head').innerHTML=s+'</svg>';
 }
 function setNote(i){sel=i;const m=TUNINGS[tun][2][i];$('#nb').innerHTML=`${nn(m)}<sup>${oc(m)}</sup>`;$('#tName').textContent=TUNINGS[tun][0];drawHead()}
 function meterShow(c){ // c=null idle
   const bub=$('#bub'),hint=$('#hint'),vl=$('#vl'),nb=$('#nb');
-  if(c==null){bub.className='bub idle';bub.textContent='–';bub.style.left='50%';hint.hidden=true;vl.classList.remove('ok');nb.classList.remove('ok');return}
+  if(c==null){bub.className='bub idle';bub.textContent='';bub.style.left='50%';hint.hidden=true;vl.classList.remove('ok');nb.classList.remove('ok');nb.hidden=true;$('#idlep').hidden=false;return}
+  nb.hidden=false;$('#idlep').hidden=true;
   const ok=Math.abs(c)<5, cc=Math.max(-50,Math.min(50,c)), left=`calc(50% + ${cc*1.5}%)`;
   bub.style.left=left; bub.className='bub'+(ok?' ok':''); bub.innerHTML=ok?'<svg class="ic" viewBox="0 0 24 24" style="stroke-width:3"><path d="m5 12 5 5 9-10"/></svg>':(c>0?'+':'')+Math.round(c);
   vl.classList.toggle('ok',ok); nb.classList.toggle('ok',ok);
   hint.hidden=ok; hint.textContent=c<0?'チューンアップ':'チューンダウン'; hint.style.left=c<0?`calc(50% + ${cc*1.5}% + 34px)`:'auto'; hint.style.right=c<0?'auto':`calc(50% - ${cc*1.5}% + 34px)`;
   if(ok&&!done.has(sel)){done.add(sel);drawHead()}
 }
-$('#head').onclick=e=>{const g=e.target.closest('[data-s]');if(!g)return;setNote(+g.dataset.s);if(!mic){auto=false;$('#autoSw').classList.remove('on');pluck(TUNINGS[tun][2][sel])}};
+$('#head').onclick=e=>{const g=e.target.closest('[data-s]');if(!g)return;setNote(+g.dataset.s);pluck(TUNINGS[tun][2][sel]);hold=performance.now()+2500};
 $('#autoBtn').onclick=()=>{auto=!auto;$('#autoSw').classList.toggle('on',auto)};
 $('#tselBtn').onclick=()=>sheet(`<h3>マイギター</h3>${guitarSVG('style="width:100%;height:auto;margin:4px 0 6px"')}<p style="color:var(--dim);margin:0 0 14px;font-size:13px">Squier Sonic Telecaster · バタースコッチ・ブロンド</p><h3>チューニング</h3><div class="tlist">${Object.entries(TUNINGS).map(([k,[n,d]])=>`<button data-act="tun" data-v="${k}" class="${k===tun?'on':''}"><span>${n}</span><small style="color:var(--dim)">${d}</small></button>`).join('')}</div><p><button class="btn gh" data-close>閉じる</button></p>`);
 function pluck(m){ac();const t=AC.currentTime+.02,d=3;const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.value=hz(m);f.type='lowpass';f.frequency.setValueAtTime(3500,t);f.frequency.exponentialRampToValueAtTime(400,t+d);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(f).connect(g).connect(G.master);o.start(t);o.stop(t+d+.05)}
-$('#refBtn').onclick=()=>pluck(TUNINGS[tun][2][sel]);
+
 let mic=null, an=null, buf=null, raf=0, sm=null, micSR=48000;
 async function micStart(){
   try{const M=await openMic(4096); mic=M.st; an=M.an; micSR=M.sr; buf=new Float32Array(an.fftSize);
-    $('#v-tune').classList.add('live');$('#micBtn').textContent='最初からやり直す';done.clear();drawHead();trailReset();loopPitch();
-  }catch(e){ $('#micBtn').textContent='マイクを許可する'; toast('マイクが使えません。「マイクを許可する」を押すか、「基準音」で耳で合わせてください'); }
+    $('#v-tune').classList.add('live');$('#micBtn').hidden=true;done.clear();drawHead();trailReset();loopPitch();
+  }catch(e){ $('#micBtn').hidden=false; toast('マイクが使えません。「マイクを許可する」を押してください'); }
 }
 function micStop(){if(mic){closeMic(mic);mic=null}cancelAnimationFrame(raf);$('#v-tune').classList.remove('live');meterShow(null)}
 $('#micBtn').onclick=()=>{if(mic){done.clear();setNote(0);sm=null;trailReset()}else micStart()};
-function detect(){an.getFloatTimeDomainData(buf);const n=buf.length;let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/n);if(rms<.004)return -1;
-  const sr=micSR,minL=Math.floor(sr/1000),maxL=Math.floor(sr/65);let best=-1;const c=new Float32Array(maxL+2);
-  for(let l=minL;l<=maxL+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=buf[i]*buf[i+l];c[l]=s}
-  const thr=Math.max(...c.slice(minL))*.9;for(let l=minL+1;l<=maxL;l++){if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>thr){best=l;break}}
-  if(best<0)return -1;const a=c[best-1],b=c[best],d=c[best+1],sh=(a-d)/(2*(a-2*b+d))||0;return sr/(best+sh)}
+function detect(){an.getFloatTimeDomainData(buf);const n=buf.length;let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/n);if(rms<.0012)return -1;
+  const sr=micSR,minL=Math.floor(sr/700),maxL=Math.min(Math.floor(sr/60),n>>1),W=n-maxL,ns=new Float32Array(maxL+2);
+  for(let l=minL-1;l<=maxL+1;l++){let ac=0,m=0;for(let i=0;i<W;i++){const x=buf[i],y=buf[i+l];ac+=x*y;m+=x*x+y*y}ns[l]=m?2*ac/m:0}
+  let peaks=[],mx=0;for(let l=minL;l<=maxL;l++){if(ns[l]>ns[l-1]&&ns[l]>=ns[l+1]&&ns[l]>0){peaks.push(l);if(ns[l]>mx)mx=ns[l]}}
+  if(mx<.5)return -1; const best=peaks.find(l=>ns[l]>=mx*.88); if(!best)return -1;
+  const a=ns[best-1],b=ns[best],d=ns[best+1],sh=(a-d)/(2*(a-2*b+d))||0;return sr/(best+sh)}
+let hold=0,cand=-1,candN=0;
 let trailPts=[];
 function trailReset(){trailPts=[];const c=$('#trail');c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio}
 function trailDraw(c,lv){const cv=$('#trail'),x=cv.getContext('2d'),W=cv.width,H=cv.height,d=devicePixelRatio;if(!W)return;
@@ -803,13 +775,14 @@ function trailDraw(c,lv){const cv=$('#trail'),x=cv.getContext('2d'),W=cv.width,H
   $$('#head .str.on').forEach(s=>s.classList.toggle('vib',lv>0));}
 function loopPitch(){ if(!mic) return; const f=detect();
   if(f>0){ const m=69+12*Math.log2(f/440), T=TUNINGS[tun][2];
-    if(auto){let bi=0;T.forEach((t,i)=>{if(Math.abs(t-m)<Math.abs(T[bi]-m))bi=i});if(bi!==sel){setNote(bi);sm=null}}
-    const c=(m-T[sel])*100; sm=sm==null?c:sm*.7+c*.3; meterShow(sm); trailDraw(sm,1); }
+    if(auto&&performance.now()>hold){let bi=0;T.forEach((t,i)=>{if(Math.abs(t-m)<Math.abs(T[bi]-m))bi=i});
+      if(bi!==sel&&Math.abs(T[bi]-m)<Math.abs(T[sel]-m)-.6){if(cand===bi)candN++;else{cand=bi;candN=1} if(candN>=3){setNote(bi);sm=null;candN=0}} else candN=0}
+    const c=(m-T[sel])*100; if(Math.abs(c)>600){trailDraw(null,0);raf=requestAnimationFrame(loopPitch);return} sm=sm==null||Math.abs(sm-c)>80?c:sm*.7+c*.3; meterShow(sm); trailDraw(sm,1); }
   else trailDraw(null,0);
   raf=requestAnimationFrame(loopPitch); }
 
 /* ---------- import ---------- */
-const BM="javascript:(()=>{try{const rs=[...document.querySelectorAll('#my-chord-data .chord-row')];let L=rs.map(r=>[...r.querySelectorAll('p.chord')].map(p=>{const c=(p.querySelector('rt')||{}).textContent||'';const ly=p.children[1]?p.children[1].textContent:'';return(c?'['+c+']':'')+ly}).join('')).filter(x=>x.trim());if(!L.length&&window.ufret_chord_datas)L=ufret_chord_datas.map(x=>x.replace(/\\r/g,'')).filter(x=>x.trim());if(!L.length){alert('U-FRET\u306e\u66f2\u306e\u30da\u30fc\u30b8\u3067\u62bc\u3057\u3066\u304f\u3060\u3055\u3044');return}const t=document.title.split(' \u30ae\u30bf\u30fc\u30b3\u30fc\u30c9')[0].split(' / ');const txt='{title: '+t[0]+'}\\n{artist: '+(t[1]||'')+'}\\n'+L.join('\\n');const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.75);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-family:sans-serif';const b=document.createElement('button');b.textContent='\u30b3\u30d4\u30fc\u3057\u3066 Gt. \u3078';b.style.cssText='font-size:20px;padding:18px 30px;border-radius:30px;border:0;background:#1fcc8b;color:#06130d;font-weight:700';const m=document.createElement('div');m.style.cssText='color:#fff;font-size:15px;text-align:center;padding:0 24px';m.textContent=t[0]+'\uff08'+L.length+'\u884c\uff09';b.onclick=async e=>{e.stopPropagation();try{await navigator.clipboard.writeText(txt)}catch(x){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}b.textContent='\u30b3\u30d4\u30fc\u3057\u307e\u3057\u305f';m.textContent='Gt. \u3092\u958b\u3044\u3066\u300c\u30af\u30ea\u30c3\u30d7\u30dc\u30fc\u30c9\u304b\u3089\u53d6\u308a\u8fbc\u3080\u300d\u3092\u62bc\u3057\u3066\u304f\u3060\u3055\u3044';setTimeout(()=>d.remove(),4000)};d.append(m,b);d.onclick=()=>d.remove();document.body.appendChild(d)}catch(e){alert('\u53d6\u308a\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f')}})()";
+const BM="javascript:(()=>{const s=document.createElement('script');s.src='https://tsuzuki930.github.io/gt/bm.js?'+Date.now();s.onerror=()=>alert('Gt.\\u306e\\u8aad\\u307f\\u8fbc\\u307f\\u306b\\u5931\\u6557\\u3057\\u307e\\u3057\\u305f');document.body.appendChild(s)})()";
 function applyImport(txt){const t=(txt.match(/\{\s*(?:title|t)\s*:\s*(.*?)\s*\}/)||[])[1],a=(txt.match(/\{\s*(?:artist|subtitle|st)\s*:\s*(.*?)\s*\}/)||[])[1];
   if(t&&!$('#fT').value)$('#fT').value=t; if(a&&!$('#fA').value)$('#fA').value=a; $('#fX').value=txt.replace(/^\{\s*(title|t|artist|subtitle|st)\s*:.*\}\s*$/gm,'').replace(/^\n+/,'');}
 async function clipImport(fromLib){
