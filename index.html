@@ -225,7 +225,7 @@ nav.tabs button.on{color:var(--g)}
       <div class="vt" id="vmode"><button data-v="lyr" class="on">歌詞</button><button data-v="score">ギタースコア</button></div>
       <button class="tog" id="smartBtn">スマートなスクロール <span class="sw on" id="smartSw"></span></button>
     </div>
-    <div class="opts" style="padding-top:10px"><span style="font-size:13px;color:var(--sub)">進み方</span><div class="vt" id="fmode"><button data-f="follow">ギターに合わせる</button><button data-f="tempo">テンポで自動</button></div></div>
+    <div class="opts" style="padding-top:10px"><span style="font-size:13px;color:var(--sub)">進み方</span><div class="vt" id="fmode"><button data-f="follow">ギターに合わせる</button><button data-f="voice">歌に合わせる</button><button data-f="tempo">テンポで自動</button></div></div>
     <div class="note" id="fnote"></div>
     <div class="parts" id="parts"></div>
     <div class="links" id="links"></div>
@@ -435,7 +435,7 @@ const artBg=s=>{const h=hue(s.title);return `linear-gradient(140deg,hsl(${h} 55%
 let filt='all';
 function show(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===(v==='play'?(filt==='fav'?'fav':'lib'):v==='lib'&&filt==='fav'?'fav':v)));
-  if(v!=='play'){stop();stopFollow()} if(v!=='tune') micStop(); if(v==='tune') drawHead();}
+  if(v!=='play'){stop();stopFollow();stopVoice()} if(v!=='tune') micStop(); if(v==='tune') drawHead();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;
   if(t==='add')openForm(null); else if(t==='fav'){filt='fav';renderList();show('lib')} else if(t==='lib'){if(filt==='fav')filt='all';renderList();show('lib')} else {show(t); if(t==='tune'&&!mic) micStart();}};
 
@@ -479,8 +479,8 @@ function renderPlayer(){
   const P=ST.prefs.parts;
   $('#parts').innerHTML=PARTS.map(([k,n,ic])=>{const dis=k==='vocal'&&!S.hasMel;return `<button class="part ${P[k]&&!dis?'on':''}" data-p="${k}" ${dis?'disabled':''}><svg class="ic" viewBox="0 0 24 24">${ic}</svg>${n}</button>`}).join('');
   $('#links').innerHTML=S.sample?'':`<a href="https://open.spotify.com/search/${encodeURIComponent((S.title+' '+S.artist).trim())}" target="_blank" rel="noopener">Spotifyで原曲を聴く</a><a href="https://www.ufret.jp/search.php?key=${encodeURIComponent(S.title)}" target="_blank" rel="noopener">U-FRETで見る</a>`;
-  const F=ST.prefs.follow; $$('#fmode button').forEach(b=>b.classList.toggle('on',(b.dataset.f==='follow')===F));
-  $('#fnote').textContent=F?'再生ボタンを押すとマイクでギターを聞いて、弾いたコードに合わせて歌詞が進みます。この間、伴奏は鳴りません（伴奏つきは「テンポで自動」）。':'';
+  const F=ST.prefs.follow, FM=F?(ST.prefs.voice?'voice':'follow'):'tempo'; $$('#fmode button').forEach(b=>b.classList.toggle('on',b.dataset.f===FM));
+  $('#fnote').textContent=FM==='follow'?'再生ボタンを押すとマイクでギターを聞いて、弾いたコードに合わせて歌詞が進みます。1つずつしか進まないので、歌詞が飛ぶことはありません。この間、伴奏は鳴りません。':FM==='voice'?'再生ボタンを押すと歌声を聞き取って、歌っている行に合わせて進みます（試験中）。前奏など歌詞のない所は「›」で送ってください。':'';
   $('#parts').style.display=F?'none':''; $('#stepCtl').hidden=!F; $('#tempoCtl').hidden=F;
   $('#bpm').textContent=Math.round(S.bpm*tempoF);
   $('#lyr').classList.toggle('big',ST.prefs.big);
@@ -541,7 +541,7 @@ $('#sc').addEventListener('scroll',topBar,{passive:true});
 ['touchstart','wheel'].forEach(ev=>$('#sc').addEventListener(ev,()=>userHold=Date.now(),{passive:true}));
 $('#sc').addEventListener('click',e=>{const l=e.target.closest('.ln'),b=e.target.closest('.bx');let beat=null;
   if(l) beat=S.lines[+l.dataset.li].start; else if(b) beat=+b.dataset.bar*S.ts; if(beat==null) return;
-  pos=beat; userHold=0; if(fol){const j=fol.ST.findIndex(s=>S.tl[s.i].start>=beat-1e-6);if(j>=0){fol.cur=j;folShow()}} else if(playing){stop(true);start(pos)} else {hiIdx=-1;highlight(pos)}});
+  pos=beat; userHold=0; if(vf&&l){vfGo(+l.dataset.li,0,true);return} if(fol){const j=fol.ST.findIndex(s=>S.tl[s.i].start>=beat-1e-6);if(j>=0){fol.cur=j;fol.hit=0;fol.enter=performance.now()/1000;folShow()}} else if(playing){stop(true);start(pos)} else {hiIdx=-1;highlight(pos)}});
 $('#mode').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;renderPlayer()}};
 $('#vmode').onclick=e=>{const b=e.target.closest('button');if(b){vmode=b.dataset.v;renderPlayer()}};
 $('#smartBtn').onclick=()=>{ST.prefs.smart=!ST.prefs.smart;save();$('#smartSw').classList.toggle('on',ST.prefs.smart)};
@@ -631,7 +631,7 @@ function tick(){ if(!playing) return; const b=curBeat();
   if(b<B0){$('#count').style.display='grid';$('#count').textContent=Math.ceil(B0-b)} else $('#count').style.display='none';
   if(b>=S.total+.5){stop();pos=0;return}
   highlight(Math.max(B0,b)); autoScroll(); requestAnimationFrame(tick); }
-$('#playBtn').onclick=()=>{ if(fol){stopFollow();return} if(playing){stop();return} if(ST.prefs.follow){startFollow();return} const i=tlAt(pos), li=i>=0?S.tl[i].li:0; start(pos>=S.total?0:S.lines[li].start)};
+$('#playBtn').onclick=()=>{ if(vf){stopVoice();return} if(fol){stopFollow();return} if(ST.prefs.follow&&ST.prefs.voice){startVoice();return} if(playing){stop();return} if(ST.prefs.follow){startFollow();return} const i=tlAt(pos), li=i>=0?S.tl[i].li:0; start(pos>=S.total?0:S.lines[li].start)};
 $('#rewBtn').onclick=()=>{if(fol){fol.cur=0;folShow();$('#sc').scrollTop=0;return}const was=playing;stop(true);pos=0;hiIdx=-1;highlight(0);$('#sc').scrollTop=0;if(was)start(0)};
 
 /* ---------- microphone ---------- */
@@ -688,26 +688,73 @@ async function startFollow(){
   fol={st,an,fbuf:new Float32Array(N),tbuf:new Float32Array(2048),pcs,wt,k0:Math.floor(75*an.fftSize/sr),k1:Math.ceil(1100*an.fftSize/sr),ST:A,cur,T:A.map(s=>tmpl(s.ch)),C:null,hit:0,hit2:0,slow:0,since:0};
   $('#playBtn').classList.add('listen'); $('#playIc').innerHTML='<path d="M8 5v14M16 5v14"/>';
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
-  folShow(); fol.timer=setInterval(folTick,50); requestAnimationFrame(folFrame);
+  fol.enter=performance.now()/1000; folShow(); fol.timer=setInterval(folTick,50); requestAnimationFrame(folFrame);
 }
 function folShow(){const s=fol.ST[fol.cur]; if(!s) return; pos=S.tl[s.i].start; hiIdx=-1; highlight(pos+1e-3);}
+// all 24 major/minor triads: a step only moves on when the next chord is (nearly) the best match of all of them,
+// so a wrong or sloppy chord does not push the lyrics forward.
+const TRI=[];for(let r=0;r<12;r++){TRI.push(tmplIv(r,[0,4,7]));TRI.push(tmplIv(r,[0,3,7]))}
+function tmplIv(r,iv){const v=new Array(12).fill(0);const add=(pc,w)=>{for(const [h,hw] of [[0,1],[7,.45],[0,.3],[4,.18]])v[(pc+h)%12]+=w*hw};
+  iv.forEach((x,j)=>add(r+x,j===0?1:.85));const n=Math.hypot(...v);return v.map(x=>x/n)}
+function stepSec(f,i){const A=f.ST;if(!A[i])return 2;const st=S.tl[A[i].i].start,en=A[i+1]?S.tl[A[i+1].i].start:st+S.ts;return Math.max(.5,(en-st)*60/(S.bpm*tempoF))}
 function folTick(){const f=fol; if(!f) return; f.an.getFloatTimeDomainData(f.tbuf); let r=0; for(const v of f.tbuf) r+=v*v; r=Math.sqrt(r/f.tbuf.length);
   $('#playBtn').style.setProperty('--lv',Math.min(14,r*400).toFixed(1)+'px'); $('#lvl').style.width=Math.min(100,r*1500).toFixed(0)+'%';
-  const onset=r>.004&&r>f.slow*1.8; f.slow=f.slow*.9+r*.1; f.since++;
-  if(r<.0015){f.hit=f.hit2=0;return}
-  const c=chroma(); f.C=f.C&&!onset?f.C.map((x,i)=>x*.5+c[i]*.5):c;
-  const C=f.C, sc=f.T[f.cur]?dot(C,f.T[f.cur]):0, s1=f.T[f.cur+1]?dot(C,f.T[f.cur+1]):0, s2=f.T[f.cur+2]?dot(C,f.T[f.cur+2]):0;
-  const same=f.T[f.cur+1]&&dot(f.T[f.cur],f.T[f.cur+1])>.97;
-  if(s1>sc+.03&&s1>.45&&!same)f.hit+=onset?2:1; else f.hit=Math.max(0,f.hit-1);
-  if(s2>sc+.08&&s2>s1+.05&&s2>.55)f.hit2++; else f.hit2=0;
-  if(f.hit>=2&&f.since>3){f.cur++;f.hit=f.hit2=0;f.since=0;folShow()} else if(f.hit2>=6){f.cur+=2;f.hit=f.hit2=0;f.since=0;folShow()}}
+  let e=0; for(let i=f.tbuf.length-1024;i<f.tbuf.length;i++){const d=f.tbuf[i]-f.tbuf[i-1]; e+=d*d} e=Math.sqrt(e/1024); // high-passed: strums are sharp, singing is smooth
+  const now=performance.now()/1000, onset=e>.0015&&e>(f.pe||0)*1.6; f.pe=f.pe?f.pe*.7+e*.3:e; if(onset)f.lastOn=now;
+  if(r<.0015){f.hit=0;return}
+  const c=chroma(); f.C=f.C&&!onset?f.C.map((x,i)=>x*.6+c[i]*.4):c;
+  const C=f.C, sc=f.T[f.cur]?dot(C,f.T[f.cur]):0, s1=f.T[f.cur+1]?dot(C,f.T[f.cur+1]):0;
+  let top=0; for(const t of TRI){const d=dot(C,t); if(d>top)top=d}
+  const dwell=now-(f.enter||0), minDwell=Math.min(1.2,Math.max(.45,stepSec(f,f.cur)*.35));
+  const fresh=f.lastOn&&f.lastOn>(f.enter||0)+.15; // the next chord must be newly strummed
+  if(s1>sc+.05&&s1>.5&&s1>=top-.09&&fresh&&dwell>minDwell) f.hit++; else f.hit=0;
+  if(f.hit>=4){f.cur++;f.hit=0;f.enter=now;folShow()}}
+/* ---------- follow the singing (speech recognition) ---------- */
+let vf=null;
+const kana=t=>t.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const normT=t=>kana(String(t).toLowerCase()).replace(/[\s、。，．,.!?！？「」『』（）()・…〜~ー\-']/g,'');
+const lineText=li=>normT(S.lines[li].segs.map(g=>g.ly||'').join(''));
+function bigr(t){const a=[];for(let i=0;i<t.length-1;i++)a.push(t.slice(i,i+2));return a}
+function vfScore(tail,li){const L=lineText(li); if(!L||tail.length<2) return {s:0,at:-1}; const B=bigr(tail); let hit=0,at=-1;
+  B.forEach(g=>{const k=L.indexOf(g); if(k>=0){hit++; if(k>at)at=k}}); return {s:hit/B.length,at}}
+function vfGo(li,at,manual){ vf.li=li; vf.off=vf.all.length; const L=S.lines[li];
+  // move inside the line to the chord above the sung words
+  let seg=L.segs[0], n=0; if(at>0){for(const g of L.segs){const len=normT(g.ly||'').length; if(at<n+len){seg=g;break} n+=len; seg=g}}
+  pos=seg.start; hiIdx=-1; highlight(pos+1e-3); if(manual) userHold=0; }
+async function startVoice(){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R){toast('この端末では歌声の聞き取りが使えません。「ギターに合わせる」を使ってください');return}
+  setSession('play-and-record');
+  const r=new R(); r.lang='ja-JP'; r.continuous=true; r.interimResults=true; r.maxAlternatives=1;
+  const li0=Math.max(0,S.lines.findIndex((L,i)=>L.start<=pos+1e-6&&(!S.lines[i+1]||S.lines[i+1].start>pos+1e-6)));
+  vf={r,li:li0,all:'',off:0,fin:''};
+  r.onresult=e=>{ if(!vf) return; let fin='',tmp=''; for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else tmp+=t}
+    vf.all=normT(vf.fin+fin+tmp); vfMatch(); };
+  r.onend=()=>{ if(vf&&vf.r===r){ vf.fin=vf.all; try{r.start()}catch(e){} } };
+  r.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('音声の聞き取りが許可されていません。設定アプリ →「Safari」→「マイク」と「音声認識」を許可してください');stopVoice()} };
+  try{r.start()}catch(e){toast('歌声の聞き取りを始められませんでした');vf=null;return}
+  $('#playBtn').classList.add('listen'); $('#playIc').innerHTML='<path d="M8 5v14M16 5v14"/>';
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
+  vfGo(vf.li,0); requestAnimationFrame(vfFrame);
+}
+function vfMatch(){ const f=vf, heard=f.all.slice(f.off); if(heard.length<3) return; const tail=heard.slice(-8);
+  const cur=vfScore(tail,f.li);
+  // next line with words (lines without lyrics, like an intro, are passed over)
+  let nx=f.li+1; while(nx<S.lines.length&&!lineText(nx)) nx++;
+  const nxt=nx<S.lines.length?vfScore(tail,nx):{s:0};
+  if(nxt.s>=.4&&nxt.s>cur.s+.1){ vfGo(nx,nxt.at); return }
+  if(cur.s>=.3&&cur.at>=0){ const L=S.lines[f.li]; let n=0,seg=L.segs[0]; for(const g of L.segs){const len=normT(g.ly||'').length; if(cur.at<n+len){seg=g;break} n+=len; seg=g}
+    if(seg.start>pos){pos=seg.start; hiIdx=-1; highlight(pos+1e-3)} } }
+function vfFrame(){ if(!vf) return; autoScroll(); requestAnimationFrame(vfFrame) }
+function stopVoice(){ if(!vf) return; const r=vf.r; vf=null; try{r.abort()}catch(e){} setSession('playback');
+  $('#playBtn').classList.remove('listen'); $('#playIc').innerHTML='<path d="M7 4v16l13-8z" fill="currentColor"/>'; try{wake&&wake.release()}catch(e){} wake=null; }
 function folFrame(){if(!fol) return; autoScroll(); requestAnimationFrame(folFrame)}
 function stopFollow(){if(!fol) return; clearInterval(fol.timer); closeMic(fol.st); fol=null; $('#lvl').style.width='0';
   $('#playBtn').classList.remove('listen'); $('#playIc').innerHTML='<path d="M7 4v16l13-8z" fill="currentColor"/>'; try{wake&&wake.release()}catch(e){} wake=null;}
-function folStep(d){ if(fol){fol.cur=Math.min(fol.ST.length-1,Math.max(0,fol.cur+d));fol.hit=fol.hit2=0;folShow();userHold=0;return}
+function folStep(d){ if(vf){vfGo(Math.min(S.lines.length-1,Math.max(0,vf.li+d)),0,true);return} if(fol){fol.cur=Math.min(fol.ST.length-1,Math.max(0,fol.cur+d));fol.hit=fol.hit2=0;fol.enter=performance.now()/1000;folShow();userHold=0;return}
   const a=steps(); let j=a.findIndex(s=>S.tl[s.i].start>pos+1e-6); j=j<0?a.length:j; const t=Math.min(a.length-1,Math.max(0,j-1+d)); pos=S.tl[a[t].i].start; hiIdx=-1; highlight(pos+1e-3); userHold=0; autoScroll(); }
 $('#sPrev').onclick=()=>folStep(-1); $('#sNext').onclick=()=>folStep(1);
-$('#fmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stopFollow();if(playing)stop();ST.prefs.follow=b.dataset.f==='follow';save();renderPlayer()};
+$('#fmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stopFollow();stopVoice();if(playing)stop();ST.prefs.follow=b.dataset.f!=='tempo';ST.prefs.voice=b.dataset.f==='voice';save();renderPlayer()};
 
 (function fitIOS(){const sa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches; if(!sa) return;
   const f=()=>{const portrait=innerHeight>innerWidth, h=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
